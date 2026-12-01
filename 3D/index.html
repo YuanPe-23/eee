@@ -307,7 +307,7 @@
         这些缺点我会改的，以后说话做事前要三思而后行，收起自己的自以为是，多多换位思考，也知道应该多向其他人学学该如何对待自己的女友，先争取取一个合格男友，再向着完美靠近。<br />
         很抱歉又让你回忆了下昨晚的不愉快。<br />
         哎呀，又想到那些烦心事了，走开走开。<br />
-        有些话还想跟你说，I once thought that the so-called "love" between a boy and a girl was a joke,I did't believe the  true love existed.But when you came into my life,I realized I was a joke.<br />
+        有些话还想跟你说，I once thought that the so-called "love" between a boy and a girl was a joke, I didn't believe true love existed. But when you came into my life, I realized I was a joke.<br />
         不好意思说的直白点，用英文代替吧。
         那么现在，我补回欠你的情书，我喜欢你，xy，我想和你有今后的日子，分享快乐，分担焦虑，一起携手并进。
         那么现在，你还愿意做我的女朋友吗？<br />
@@ -847,7 +847,24 @@
 
   /* 愿意 / 不愿意 */
   yesBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-  noBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  // 「不愿意」按钮会逃跑：只在原位附近小范围躲闪，始终能看见
+  let noBtnDodges = 0;
+  let noBtnOffX = 0, noBtnOffY = 0;
+  function dodgeNoBtn(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const btn = noBtn;
+    // 每次挪一步，并限制总偏移：左右最多 280px、上下最多 140px
+    noBtnOffX = Math.max(-280, Math.min(280, noBtnOffX + rand(-110, 110)));
+    noBtnOffY = Math.max(-140, Math.min(140, noBtnOffY + rand(-70, 70)));
+    btn.style.transition = 'transform 0.22s cubic-bezier(0.25, 1.2, 0.4, 1)';
+    btn.style.transform = 'translate(' + noBtnOffX + 'px,' + noBtnOffY + 'px)';
+    noBtnDodges++;
+    if (noBtnDodges === 1) showTip('它跑啦！点「愿意」就好啦～');
+    else if (noBtnDodges === 5) showTip('别追了，它不会让你点到的 😏');
+  }
+  noBtn.addEventListener('pointerenter', dodgeNoBtn); // 桌面端：鼠标一靠近就跑
+  noBtn.addEventListener('pointerdown', dodgeNoBtn);  // 移动端：按下就跑（并阻止点击）
 
   let yesCount = 0;
   yesBtn.addEventListener('click', () => {
