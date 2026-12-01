@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>❤❤❤</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background:
+      radial-gradient(120% 100% at 50% 35%, #231240 0%, #0d0720 45%, #05030f 75%, #02010a 100%);
+  }
+
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; }
+
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding-top: 6vh;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  #hud h1 {
+    font-size: clamp(22px, 4.5vw, 40px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow: 0 0 18px rgba(255, 120, 200, 0.75), 0 0 40px rgba(120, 160, 255, 0.45);
+    animation: titleGlow 3s ease-in-out infinite;
+  }
+  #hud p {
+    margin-top: 12px;
+    font-size: clamp(13px, 2vw, 16px);
+    color: rgba(255, 255, 255, 0.82);
+    letter-spacing: 0.12em;
+    transition: opacity 0.6s ease;
+  }
+  @keyframes titleGlow {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.25); }
+  }
+
+  #restart {
+    position: fixed;
+    top: 18px; right: 18px;
+    z-index: 20;
+    padding: 9px 16px;
+    font-size: 14px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, background 0.2s ease;
+  }
+  #restart.show { opacity: 1; pointer-events: auto; }
+  #restart:hover { background: rgba(255, 255, 255, 0.22); }
+
+  #card {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 2, 12, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #card.open { opacity: 1; pointer-events: auto; }
+
+  #card .card-inner {
+    position: relative;
+    width: min(78vw, 320px);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    padding: 12px 12px 18px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(255, 130, 210, 0.25);
+    transform: scale(0.6) rotateX(8deg);
+    transition: transform 0.45s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.45s ease;
+  }
+  #card.open .card-inner { transform: scale(1) rotateX(0deg); }
+
+  #card .close {
+    position: absolute;
+    top: -14px; right: -14px;
+    width: 34px; height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    color: #333;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    z-index: 2;
+  }
+
+  #card .imgwrap {
+    position: relative;
+    width: 100%;
+    height: 0;
+    padding-bottom: 133.33%; /* 3:4 比例；用 padding 撑高，兼容所有手机浏览器（aspect-ratio 老机型不支持） */
+    border-radius: 14px;
+    overflow: hidden;
+    background: linear-gradient(140deg, #ff9a9e, #fad0c4 30%, #a18cd1 65%, #fbc2eb);
+  }
+  #card .imgwrap img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  #card .caption {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 15px;
+    color: #fff;
+    letter-spacing: 0.08em;
+  }
+
+  /* 继续按钮：散开后与发光粒子同时出现 */
+  #continue {
+    position: fixed;
+    left: 50%; bottom: 7vh;
+    transform: translateX(-50%);
+    z-index: 20;
+    padding: 13px 38px;
+    font-size: 17px;
+    letter-spacing: 0.2em;
+    color: #fff;
+    background: linear-gradient(135deg, rgba(255, 120, 200, 0.32), rgba(120, 160, 255, 0.32));
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease, background 0.2s ease;
+  }
+  #continue.show { opacity: 1; pointer-events: auto; }
+  #continue:hover { background: linear-gradient(135deg, rgba(255, 120, 200, 0.5), rgba(120, 160, 255, 0.5)); }
+
+  /* 新页面：点击“继续”后弹出，背景与粒子页面相同 */
+  #story {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 2, 12, 0.35);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #story.open { opacity: 1; pointer-events: auto; }
+  #story .story-card {
+    position: relative;
+    width: min(86vw, 560px);
+    max-height: 78vh;
+    overflow: auto;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 42px 34px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(255, 130, 210, 0.22);
+    transform: scale(0.92) translateY(10px);
+    transition: transform 0.4s cubic-bezier(0.22, 1.2, 0.36, 1);
+  }
+  #story.open .story-card { transform: scale(1) translateY(0); }
+  #story .story-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 28px;
+  }
+  #story .story-actions button {
+    min-width: 120px;
+    padding: 12px 0;
+    font-size: 16px;
+    letter-spacing: 0.15em;
+    color: #fff;
+    border-radius: 999px;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+  #story .btn-yes { background: linear-gradient(135deg, #ff6ba9, #ff8e53); }
+  #story .btn-no { background: rgba(255, 255, 255, 0.10); }
+  #story .story-actions button:hover { transform: translateY(-2px); }
+  #story .btn-yes:hover { box-shadow: 0 8px 24px rgba(255, 107, 169, 0.45); }
+  #story .btn-no:hover { background: rgba(255, 255, 255, 0.2); }
+
+  /* 小提示窗口 */
+  #tip {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  #tip.show { opacity: 1; }
+  #tip .tip-box {
+    min-width: 220px;
+    max-width: 74vw;
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 26px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #333;
+    border-radius: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    transform: scale(0.8);
+    transition: transform 0.25s cubic-bezier(0.22, 1.3, 0.36, 1);
+  }
+  #tip.show .tip-box { transform: scale(1); }
+  #story .story-body h2 {
+    color: #fff;
+    font-size: clamp(18px, 3vw, 24px);
+    letter-spacing: 0.06em;
+    text-align: center;
+    margin-bottom: 20px;
+    text-shadow: 0 0 16px rgba(255, 120, 200, 0.6);
+  }
+  #story .story-body p {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 16px;
+    line-height: 2;
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+  }
+  #fireworks {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="fireworks"></canvas>
+
+<div id="hud">
+  <h1>跳动的心 ❤</h1>
+  <p id="hint">点击屏幕 · 让心散开</p>
+</div>
+
+<button id="restart">↻ 重新开始</button>
+
+<button id="continue">继续 ➜</button>
+
+<div id="card">
+  <div class="card-inner">
+    <button class="close" id="cardClose">×</button>
+    <div class="imgwrap"><img id="cardImg" alt=""></div>
+    <div class="caption" id="cardCaption"></div>
+  </div>
+</div>
+
+<div id="story">
+  <div class="story-card">
+    <div class="story-body">
+      <!-- ↓↓↓ 在这里添加/修改你的文字 ↓↓↓ -->
+      <h2>💌 想对你说的话</h2>
+      <p>该说些什么呢......
+        唉，别急着划走，让我想想...... <br />
+        和你相识也有一个月了，哭过笑过吵过也闹过，什么样子的你也都算是看遍了，现在想想还是有趣得很呢，小爱哭鬼，哈哈。记得我俩在一起后你给我的那封信吗，现在回信会不会有些迟了，不会吧不会吧。咳咳那就开始吧。<br />
+        首先，感谢你出现在我的生命中，给我单调乏味的生活增添了许多色彩，给我带来了许多的欢乐和温暖。还记得第一次收到你送的礼物时，我真是鼻子一酸差点哭出来了，虽然表面上镇定自若，但内心还真是小鹿乱撞呢。到现在回味还真是奇妙。<br />
+        这也是我人生中第一次彻底喜欢上一个女孩吧，要问我是从什么时候确认喜欢上你的呢，具体想不起来了，但我认为喜欢就是愿意为你付出，愿意为你改变，愿意陪你走过风风雨雨无怨无悔。不知道你是怎么想的呢，不过至此我算是为你彻底沦陷了，真真是你这个人，而不是你身上单一的某一点，说起来现在被要求做事也没有很烦的感觉了，甚至有些享受（不是m），也许正是之前你提到过的被喜欢的人需要真的会开心的吧。<br />
+        昨天晚上在路上我想了很多这一段该怎么说，到现在却是一点都想不出来了。<br />
+        对了，我还要道歉，很抱歉之前对你的冷淡，甚至说了一些对你不好的话，这些是要道歉的，对不起。我说话是不过脑子，但经历昨晚你跟我提起的那个事情我才意识到我真真有多么的贱，多么愚蠢，多么该死，我居然会对自己的女朋友诋毁，并且说了那么些过分的话，真的很抱歉，一直到后面我真真意识到那是我们俩的隐私，是我的问题，很感谢你真的能让我意识到这个问题，今后我也不知到不是一个人了，有些事情就不该和他人全盘托出，也不应该对另一半妄加揣测，对不起。<br />
+        这些缺点我会改的，以后说话做事前要三思而后行，收起自己的自以为是，多多换位思考，也知道应该多向其他人学学该如何对待自己的女友，先争取取一个合格男友，再向着完美靠近。<br />
+        很抱歉又让你回忆了下昨晚的不愉快。<br />
+        哎呀，又想到那些烦心事了，走开走开。<br />
+        有些话还想跟你说，I once thought that the so-called "love" between a boy and a girl was a joke,I did't believe the  true love existed.But when you came into my life,I realized I was a joke.<br />
+        不好意思说的直白点，用英文代替吧。
+        那么现在，我补回欠你的情书，我喜欢你，xy，我想和你有今后的日子，分享快乐，分担焦虑，一起携手并进。
+        那么现在，你还愿意做我的女朋友吗？<br />
+      </p>
+      <!-- ↑↑↑ 文字添加到这里 ↑↑↑ -->
+    </div>
+    <div class="story-actions">
+      <button id="yesBtn" class="btn-yes">愿意</button>
+      <button id="noBtn" class="btn-no">不愿意</button>
+    </div>
+  </div>
+</div>
+
+<div id="tip">
+  <div class="tip-box">
+    <!-- 提示文字显示在这里；愿意弹窗的内容先空着，稍后可填写 -->
+    <p id="tipText"></p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 基础场景 ============ */
+  const app = document.getElementById('app');
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 1, 64);
+  camera.lookAt(0, 0, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(0x000000, 0);
+  app.appendChild(renderer.domElement);
+
+  const raycaster = new THREE.Raycaster();
+  const clock = new THREE.Clock();
+  let uTime = 0;
+
+  /* ============ 通用工具 ============ */
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const fract = (x) => x - Math.floor(x);
+
+  function randUnit() {
+    const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1);
+    if (v.lengthSq() < 1e-6) v.set(1, 0, 0);
+    return v.normalize();
+  }
+
+  function makeGlowTexture(size) {
+    size = size || 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0.0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.2, 'rgba(255,255,255,0.85)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.28)');
+    g.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    return new THREE.CanvasTexture(c);
+  }
+  const glowTex = makeGlowTexture(128);
+
+  /* ============ 立体心形：经典爱心轮廓 + 透镜厚度（心形气球） ============ */
+  // 轮廓（xy 平面）：x = A·sin·|sin|（比 sin³ 更宽、下半部分更饱满）
+  //                    y = 经典爱心公式（保持修长比例，不压扁）
+  // 再沿 z 轴做“透镜式”加厚：中心最厚、越靠轮廓越薄直到 0。
+  const HEART_A = 16;           // 宽度系数
+  const HEART_YSQUASH = 1.0;    // 竖直方向不压扁
+  const SCALE = 1.18;           // 整体放大
+  const YOFF = 3.0;             // 竖直居中偏移
+  const ZMAX = 8.5;             // 最大半厚度（更“鼓”）
+  const SHELL_TARGET = 8500;    // 心形粒子数
+  const HALO = 220;             // 环绕流动的光环粒子数
+  const TOTAL = SHELL_TARGET + HALO;
+
+  // 爱心轮廓多边形（用于“点是否在内部”判断 + 距离计算）
+  const OUT_N = 360;
+  const outlineArr = new Float32Array(OUT_N * 2);
+  for (let i = 0; i < OUT_N; i++) {
+    const t = (i / OUT_N) * Math.PI * 2;
+    outlineArr[i * 2] = HEART_A * Math.sin(t) * Math.abs(Math.sin(t)) * SCALE;
+    outlineArr[i * 2 + 1] =
+      (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * HEART_YSQUASH * SCALE + YOFF;
+  }
+
+  // 点是否在爱心内部（奇偶射线法）
+  function pointInHeart(x, y) {
+    let inside = false;
+    for (let i = 0, j = OUT_N - 1; i < OUT_N; j = i++) {
+      const xi = outlineArr[i * 2], yi = outlineArr[i * 2 + 1];
+      const xj = outlineArr[j * 2], yj = outlineArr[j * 2 + 1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // 到轮廓的距离（最近顶点近似）
+  function distToOutline(x, y) {
+    let m = Infinity;
+    for (let i = 0; i < OUT_N; i++) {
+      const dx = x - outlineArr[i * 2], dy = y - outlineArr[i * 2 + 1];
+      const d = dx * dx + dy * dy;
+      if (d < m) m = d;
+    }
+    return Math.sqrt(m);
+  }
+
+  const posArr = new Float32Array(TOTAL * 3);
+  const basePos = new Float32Array(SHELL_TARGET * 3); // 心形粒子的初始位置（用于重置）
+  const velArr = new Float32Array(TOTAL * 3);
+  const alphaArr = new Float32Array(TOTAL);
+  const hueArr = new Float32Array(TOTAL);
+  const sizeArr = new Float32Array(TOTAL);
+  const seedArr = new Float32Array(TOTAL);
+  const isHaloArr = new Float32Array(TOTAL); // 0=心形(红色), 1=环绕光环(彩色)
+
+  // 采样爱心内部点，并求最大内切距离 dmax（用于归一化厚度）
+  const BX = HEART_A * SCALE;
+  const BY1 = -17 * HEART_YSQUASH * SCALE + YOFF;
+  const BY2 = 11.92 * HEART_YSQUASH * SCALE + YOFF;
+  const inner = [];
+  let dmax = 0;
+  let guard = 0;
+  while (inner.length / 3 < SHELL_TARGET && guard < SHELL_TARGET * 100) {
+    guard++;
+    const x = rand(-BX, BX);
+    const y = rand(BY1, BY2);
+    if (!pointInHeart(x, y)) continue;
+    const d = distToOutline(x, y);
+    if (d > dmax) dmax = d;
+    inner.push(x, y, d);
+  }
+  const shellCount = Math.floor(inner.length / 3);
+
+  for (let k = 0; k < shellCount; k++) {
+    const x = inner[k * 3], y = inner[k * 3 + 1], d = inner[k * 3 + 2];
+    const t = d / dmax;                                   // 0 = 边缘, 1 = 最深处
+    const h = ZMAX * Math.sqrt(Math.max(0, 2 * t - t * t)); // 透镜半厚度
+    const z = (Math.random() * 2 - 1) * h;                // 体积内均匀填充 → 边缘粒子自然落在平面，轮廓清晰
+    const i3 = k * 3;
+    basePos[i3] = posArr[i3] = x;
+    basePos[i3 + 1] = posArr[i3 + 1] = y;
+    basePos[i3 + 2] = posArr[i3 + 2] = z;
+    // 红色爱心：以正红为主，少量偏粉/偏橙的高光，亮度随粒子略有差异
+    const rr = Math.random();
+    hueArr[k] = rr < 0.78 ? rand(0.0, 0.05) : rand(0.92, 0.99);
+    sizeArr[k] = Math.random() < 0.05 ? rand(2.2, 3.0) : rand(0.6, 1.35);
+    seedArr[k] = Math.random();
+    alphaArr[k] = 1;
+    isHaloArr[k] = 0;
+  }
+
+  // —— 光环粒子：绕心形在水平轨道上流动 ——
+  const haloAngle = new Float32Array(HALO);
+  const haloRadius = new Float32Array(HALO);
+  const haloSpeed = new Float32Array(HALO);
+  const haloY = new Float32Array(HALO);
+  for (let h = 0; h < HALO; h++) {
+    haloAngle[h] = (h / HALO) * Math.PI * 2;
+    haloRadius[h] = rand(22, 26);
+    haloSpeed[h] = 0.72; // 弧度/秒，整体水平旋转
+    haloY[h] = rand(-2, 2);
+    const k = SHELL_TARGET + h;
+    hueArr[k] = fract(haloAngle[h] / (Math.PI * 2) + Math.random() * 0.1);
+    sizeArr[k] = rand(0.5, 0.85);
+    seedArr[k] = Math.random();
+    alphaArr[k] = 1;
+    isHaloArr[k] = 1;
+  }
+
+  function setHaloPosition(k) {
+    const h = k - SHELL_TARGET;
+    const a = haloAngle[h], r = haloRadius[h];
+    const i3 = k * 3;
+    posArr[i3] = r * Math.cos(a);   // 水平环：x-z 平面
+    posArr[i3 + 1] = haloY[h];      // 高度固定，不再上下包一圈
+    posArr[i3 + 2] = r * Math.sin(a);
+  }
+  function layoutHalo() { for (let h = 0; h < HALO; h++) setHaloPosition(SHELL_TARGET + h); }
+  layoutHalo();
+
+  /* ============ 粒子材质（Shader） ============ */
+  const heartGeo = new THREE.BufferGeometry();
+  heartGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3).setUsage(THREE.DynamicDrawUsage));
+  heartGeo.setAttribute('aHue', new THREE.BufferAttribute(hueArr, 1));
+  heartGeo.setAttribute('aSize', new THREE.BufferAttribute(sizeArr, 1));
+  heartGeo.setAttribute('aSeed', new THREE.BufferAttribute(seedArr, 1));
+  heartGeo.setAttribute('aIsHalo', new THREE.BufferAttribute(isHaloArr, 1));
+  heartGeo.setAttribute('aAlpha', new THREE.BufferAttribute(alphaArr, 1).setUsage(THREE.DynamicDrawUsage));
+
+  const heartUniforms = {
+    uTime: { value: 0 },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+    uBeat: { value: 0 }
+  };
+
+  const heartMat = new THREE.ShaderMaterial({
+    uniforms: heartUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: [
+      'attribute float aHue;',
+      'attribute float aSize;',
+      'attribute float aSeed;',
+      'attribute float aAlpha;',
+      'attribute float aIsHalo;',
+      'uniform float uTime;',
+      'uniform float uPixelRatio;',
+      'uniform float uBeat;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'vec3 hsv2rgb(vec3 c){',
+      '  vec3 p = abs(fract(c.xxx + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0);',
+      '  return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);',
+      '}',
+      'void main(){',
+      '  float isHalo = aIsHalo;',
+      '  float beat = uBeat * (1.0 - isHalo);              // 心跳只作用于心形，光环不跟着鼓',
+      '  vec3 p = position * (1.0 + beat * 0.16);           // 鼓胀：从中心整体放大',
+      '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+      '  float twinkle = 0.72 + 0.28 * sin(uTime * 3.0 + aSeed * 12.56);',
+      '  float baseVal = 0.75 + 0.25 * fract(aSeed * 7.13); // 每颗粒子亮度略有差异',
+      '  float hue = fract(aHue + uTime * 0.05 * isHalo);   // 心形固定红，光环彩虹流动',
+      '  vec3 col = hsv2rgb(vec3(hue, 0.9, baseVal));',
+      '  col *= 1.0 + beat * 0.7;                            // 心跳时整体变亮',
+      '  vColor = col;',
+      '  vAlpha = aAlpha * twinkle * (1.0 + beat * 0.4);',
+      '  gl_PointSize = aSize * uPixelRatio * (340.0 / -mv.z);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'void main(){',
+      '  vec2 p = gl_PointCoord * 2.0 - 1.0;',
+      '  float d = length(p);',
+      '  float a = smoothstep(1.0, 0.0, d);',
+      '  a = a * a * (0.7 + 0.3 * smoothstep(0.55, 0.0, d));',
+      '  gl_FragColor = vec4(vColor, a * vAlpha);',
+      '}'
+    ].join('\n')
+  });
+
+  const heartPoints = new THREE.Points(heartGeo, heartMat);
+  const heartGroup = new THREE.Group();
+  heartGroup.add(heartPoints);
+  heartGroup.rotation.x = -0.15; // 轻微后仰，露出心形顶部凹口
+  scene.add(heartGroup);
+
+  /* ============ 背景星空（一闪一闪） ============ */
+  const starCount = 420;
+  const starPos = new Float32Array(starCount * 3);
+  const starSeed = new Float32Array(starCount);
+  const starSize = new Float32Array(starCount);
+  for (let i = 0; i < starCount; i++) {
+    const v = randUnit().multiplyScalar(rand(90, 200));
+    starPos[i * 3] = v.x;
+    starPos[i * 3 + 1] = v.y;
+    starPos[i * 3 + 2] = v.z;
+    starSeed[i] = Math.random();
+    starSize[i] = rand(1.4, 3.4);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  starGeo.setAttribute('aSeed', new THREE.BufferAttribute(starSeed, 1));
+  starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
+
+  const starUniforms = {
+    uTime: { value: 0 },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+    uMap: { value: glowTex }
+  };
+
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: starUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: [
+      'attribute float aSeed;',
+      'attribute float aSize;',
+      'uniform float uTime;',
+      'uniform float uPixelRatio;',
+      'varying float vAlpha;',
+      'void main(){',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  float speed = 1.5 + fract(aSeed * 5.73) * 2.5;      // 每颗星闪烁速度不同',
+      '  float t = sin(uTime * speed + aSeed * 6.2832);',
+      '  float tw = t * t;                                    // 平方让亮暗对比更明显',
+      '  vAlpha = 0.15 + 0.85 * tw;',
+      '  gl_PointSize = aSize * uPixelRatio * (220.0 / -mv.z);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform sampler2D uMap;',
+      'varying float vAlpha;',
+      'void main(){',
+      '  vec4 t = texture2D(uMap, gl_PointCoord);',
+      '  gl_FragColor = vec4(1.0, 1.0, 1.0, t.a * vAlpha);',
+      '}'
+    ].join('\n')
+  });
+  scene.add(new THREE.Points(starGeo, starMat));
+
+  /* ============ 可点击的发光粒子（数量 = 图片数） ============ */
+  // 替换成你自己的照片：url 填图片地址，title 填文字说明（留空则不显示）
+  const PHOTOS = [
+    { url: 'img/1.jpg', title: '' },
+    { url: 'img/2.jpg', title: '' },
+    { url: 'img/3.jpg', title: '' },
+    { url: 'img/4.jpg', title: '' },
+    { url: 'img/5.jpg', title: '' },
+    { url: 'img/6.jpg', title: '' },
+    { url: 'img/7.jpg', title: '' }
+  ];
+
+  const GIFT_COUNT = PHOTOS.length;
+  const giftGroup = new THREE.Group();
+  scene.add(giftGroup);
+  const gifts = [];
+
+  function makeGiftTexture(hue) {
+    const size = 160;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const color = new THREE.Color().setHSL(hue, 0.95, 0.6);
+    const inner = '#' + color.getHexString();
+    color.setHSL(hue, 0.95, 0.35);
+    const outer = '#' + color.getHexString();
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0.0, '#ffffff');
+    g.addColorStop(0.18, inner);
+    g.addColorStop(0.55, outer);
+    g.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function spawnGifts() {
+    for (let i = 0; i < GIFT_COUNT; i++) {
+      const hue = i / GIFT_COUNT;
+      const mat = new THREE.SpriteMaterial({
+        map: makeGiftTexture(hue), color: 0xffffff, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const sprite = new THREE.Sprite(mat);
+      const ang = (i / GIFT_COUNT) * Math.PI * 2 + Math.random() * 0.6;
+      const radius = rand(18, 25);
+      const base = new THREE.Vector3(
+        Math.cos(ang) * radius,
+        rand(-7, 7),
+        Math.sin(ang) * radius * 0.65
+      );
+      sprite.position.copy(base);
+      sprite.userData = {
+        base: base.clone(),
+        phase: Math.random() * Math.PI * 2,
+        index: i,
+        baseScale: rand(3.6, 5.2),
+        spawn: uTime,
+        hover: 0
+      };
+      sprite.scale.set(0.001, 0.001, 1);
+      giftGroup.add(sprite);
+      gifts.push(sprite);
+    }
+  }
+
+  function clearGifts() {
+    for (const s of gifts) {
+      giftGroup.remove(s);
+      s.material.map.dispose();
+      s.material.dispose();
+    }
+    gifts.length = 0;
+  }
+
+  /* ============ 状态机 ============ */
+  let state = 'heart';
+  let scatterTimer = null;
+  const hintEl = document.getElementById('hint');
+  const restartBtn = document.getElementById('restart');
+  const continueBtn = document.getElementById('continue');
+  const storyEl = document.getElementById('story');
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+  const tipEl = document.getElementById('tip');
+  const tipText = document.getElementById('tipText');
+
+  function setState(s) {
+    state = s;
+    if (s === 'heart') {
+      hintEl.style.opacity = '1';
+      hintEl.textContent = '点击屏幕 · 让心散开';
+      restartBtn.classList.remove('show');
+      continueBtn.classList.remove('show');
+    } else if (s === 'gifts') {
+      hintEl.style.opacity = '1';
+      hintEl.textContent = '点击彩色发光粒子 · 查看照片，或点下方「继续」';
+      restartBtn.classList.add('show');
+      continueBtn.classList.add('show');
+    } else {
+      hintEl.style.opacity = '0';
+      restartBtn.classList.add('show');
+      continueBtn.classList.remove('show');
+    }
+  }
+
+  function triggerScatter() {
+    setState('scattering');
+    for (let k = 0; k < TOTAL; k++) {
+      const i3 = k * 3;
+      const d = randUnit();
+      const px = posArr[i3], py = posArr[i3 + 1], pz = posArr[i3 + 2];
+      const len = Math.sqrt(px * px + py * py + pz * pz) || 1;
+      const sp = rand(8, 17);
+      velArr[i3]     = (d.x * 0.7 + px / len * 0.9) * sp;
+      velArr[i3 + 1] = (d.y * 0.7 + py / len * 0.9) * sp;
+      velArr[i3 + 2] = (d.z * 0.7 + pz / len * 0.9) * sp;
+    }
+    scatterTimer = setTimeout(() => { spawnGifts(); setState('gifts'); }, 950);
+  }
+
+  function reset() {
+    clearTimeout(scatterTimer);
+    clearGifts();
+    for (let k = 0; k < TOTAL; k++) {
+      velArr[k * 3] = velArr[k * 3 + 1] = velArr[k * 3 + 2] = 0;
+      alphaArr[k] = 1;
+    }
+    // 恢复心形壳粒子 + 重新排布光环
+    for (let k = 0; k < SHELL_TARGET; k++) {
+      posArr[k * 3] = basePos[k * 3];
+      posArr[k * 3 + 1] = basePos[k * 3 + 1];
+      posArr[k * 3 + 2] = basePos[k * 3 + 2];
+    }
+    layoutHalo();
+    heartGeo.attributes.position.needsUpdate = true;
+    heartGeo.attributes.aAlpha.needsUpdate = true;
+    heartGroup.rotation.y = 0;
+    heartGroup.rotation.x = -0.16;
+    heartGroup.scale.setScalar(1);
+    setState('heart');
+  }
+
+  /* ============ 交互 ============ */
+  let hoveredSprite = null;
+
+  function raycastGift(clientX, clientY) {
+    const v = new THREE.Vector2(
+      (clientX / window.innerWidth) * 2 - 1,
+      -(clientY / window.innerHeight) * 2 + 1
+    );
+    raycaster.setFromCamera(v, camera);
+    const hits = raycaster.intersectObjects(giftGroup.children);
+    return hits.length ? hits[0].object : null;
+  }
+
+  window.addEventListener('pointerdown', (e) => {
+    if (state === 'heart') { triggerScatter(); return; }
+    if (state === 'gifts') {
+      const s = raycastGift(e.clientX, e.clientY);
+      if (s) openCard(s.userData.index);
+    }
+  });
+
+  function setHover(s) {
+    if (s === hoveredSprite) return;
+    if (hoveredSprite) hoveredSprite.userData.hover = 0;
+    hoveredSprite = s;
+    if (s) s.userData.hover = 1;
+    renderer.domElement.style.cursor = s ? 'pointer' : 'default';
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (state !== 'gifts') { setHover(null); return; }
+    setHover(raycastGift(e.clientX, e.clientY));
+  });
+
+  /* ============ 照片卡片 ============ */
+  const card = document.getElementById('card');
+  const cardImg = document.getElementById('cardImg');
+  const cardCaption = document.getElementById('cardCaption');
+  const cardClose = document.getElementById('cardClose');
+
+  function openCard(i) {
+    const p = PHOTOS[i % PHOTOS.length];
+    cardImg.src = p.url;
+    cardCaption.textContent = p.title;
+    card.classList.add('open');
+  }
+  function closeCard() { card.classList.remove('open'); }
+  cardClose.addEventListener('pointerdown', (e) => { e.stopPropagation(); closeCard(); });
+  card.addEventListener('pointerdown', (e) => {
+    if (e.target === card || e.target.classList.contains('card-inner')) closeCard();
+  });
+  cardImg.addEventListener('error', () => {
+    cardImg.style.display = 'none';
+    cardCaption.textContent = '图片加载失败，请确认 img 文件夹和网页放在一起';
+    cardCaption.style.color = '#ffd9d9';
+  });
+  cardImg.addEventListener('load', () => {
+    cardImg.style.display = 'block';
+    cardCaption.style.color = '';
+  });
+
+  /* ============ 继续 → 新页面 ============ */
+  continueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  continueBtn.addEventListener('click', () => { storyEl.classList.add('open'); });
+
+  /* 小提示窗口 */
+  let tipTimer = null;
+  function showTip(msg, size) {
+    tipText.textContent = msg;
+    tipText.style.fontSize = size ? size + 'px' : '';
+    tipEl.classList.add('show');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => tipEl.classList.remove('show'), 1800);
+  }
+
+  /* 愿意 / 不愿意 */
+  yesBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  noBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  let yesCount = 0;
+  yesBtn.addEventListener('click', () => {
+    yesCount++;
+    if (yesCount > 10) {
+      showTip('😘', 52); // 点满 10 次后，改成小黄豆亲亲
+    } else {
+      showTip('太好了！！！');
+    }
+    launchFireworks();
+  });
+
+  let refuseCount = 0;
+  noBtn.addEventListener('click', () => {
+    refuseCount++;
+    if (refuseCount === 1) {
+      showTip('不再考虑考虑吗');
+    } else if (refuseCount === 2) {
+      showTip('真的不考虑考虑吗');
+    } else {
+      // 第 3 次：先显示「好吧，我知道了」，1.6 秒后再弹出祝福
+      showTip('好吧，我知道了');
+      setTimeout(() => showTip('祝你今后也天天开心😊'), 1600);
+    }
+  });
+
+  /* ============ 烟花动画 ============ */
+  const fwCanvas = document.getElementById('fireworks');
+  const fwCtx = fwCanvas.getContext('2d');
+  let fwW = window.innerWidth, fwH = window.innerHeight;
+
+  function sizeFireworks() {
+    fwW = fwCanvas.width = window.innerWidth;
+    fwH = fwCanvas.height = window.innerHeight;
+  }
+  sizeFireworks();
+  window.addEventListener('resize', sizeFireworks);
+
+  const rockets = [];
+  const sparks = [];
+  let fwActive = false;
+
+  function launchFireworks() {
+    const count = 6 + Math.floor(Math.random() * 4); // 6~9 发，错开升空
+    const now = performance.now();
+    for (let i = 0; i < count; i++) {
+      rockets.push({
+        born: now,
+        delay: i * 240,
+        x: fwW * (0.12 + Math.random() * 0.76),
+        y: fwH + 12,
+        vy: -(fwH * 0.010 + Math.random() * fwH * 0.007),
+        vx: (Math.random() - 0.5) * 1.0,
+        targetY: fwH * (0.12 + Math.random() * 0.42),
+        hue: Math.floor(Math.random() * 360),
+        trail: []
+      });
+    }
+    if (!fwActive) {
+      fwActive = true;
+      requestAnimationFrame(fwStep);
+    }
+  }
+
+  function explode(r) {
+    const n = 80 + Math.floor(Math.random() * 40);
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = Math.random() * 5.5 + 1.2;
+      const hue = (r.hue + Math.floor(Math.random() * 50 - 25) + 360) % 360;
+      sparks.push({
+        x: r.x, y: r.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1,
+        decay: 0.006 + Math.random() * 0.014,
+        hue: hue,
+        size: 1.4 + Math.random() * 1.8
+      });
+    }
+  }
+
+  function fwStep() {
+    fwCtx.clearRect(0, 0, fwW, fwH);
+    fwCtx.globalCompositeOperation = 'lighter';
+    const now = performance.now();
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      if (now - r.born < r.delay) continue; // 还没轮到它升空
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.06;
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 14) r.trail.shift();
+      for (let j = 0; j < r.trail.length; j++) {
+        const t = r.trail[j], a = j / r.trail.length;
+        fwCtx.fillStyle = `hsla(${r.hue}, 100%, ${55 + a * 25}%, ${a * 0.8})`;
+        fwCtx.beginPath();
+        fwCtx.arc(t.x, t.y, 1.8 * a, 0, Math.PI * 2);
+        fwCtx.fill();
+      }
+      if (r.y <= r.targetY || r.vy >= -0.4) {
+        explode(r);
+        rockets.splice(i, 1);
+      }
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vy += 0.05;
+      s.vx *= 0.985;
+      s.vy *= 0.985;
+      s.life -= s.decay;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      fwCtx.fillStyle = `hsla(${s.hue}, 100%, ${55 + s.life * 25}%, ${s.life})`;
+      fwCtx.beginPath();
+      fwCtx.arc(s.x, s.y, s.size * s.life + 0.3, 0, Math.PI * 2);
+      fwCtx.fill();
+    }
+
+    fwCtx.globalCompositeOperation = 'source-over';
+
+    if (rockets.length || sparks.length) {
+      requestAnimationFrame(fwStep);
+    } else {
+      fwCtx.clearRect(0, 0, fwW, fwH);
+      fwActive = false;
+    }
+  }
+
+  /* ============ 相机视差 & 窗口自适应 ============ */
+  const mouse = { x: 0, y: 0 };
+  window.addEventListener('pointermove', (e) => {
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+
+  restartBtn.addEventListener('click', reset);
+  function fitCamera() {
+    // 保证横向也放得下心形（竖屏时自动拉远相机）
+    const aspect = window.innerWidth / window.innerHeight;
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
+    const minDist = (HEART_A * SCALE * 1.2) / (tanHalf * aspect);
+    camera.position.z = Math.max(64, minDist);
+  }
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    heartUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
+    fitCamera();
+  });
+  fitCamera();
+
+  /* ============ 主循环 ============ */
+  // 心跳曲线：一记“咚”+一记“哒”的双跳节奏，模拟真实心搏
+  function heartbeat(tt) {
+    const P = 0.85; // 每次心跳周期（秒）
+    const c = ((tt % P) + P) % P;
+    const g = (x, mu, s) => Math.exp(-(((x - mu) / s) ** 2));
+    const lub = g(c, 0.0, 0.06) + g(c - P, 0.0, 0.06);
+    const dub = g(c, 0.28, 0.085);
+    return Math.min(1.0, lub + dub * 0.72);
+  }
+
+  const DRAG = 1.6, FADE = 1.1;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    uTime += dt;
+    heartUniforms.uTime.value = uTime;
+    starUniforms.uTime.value = uTime;
+
+    if (state === 'heart') {
+      // 360° 持续旋转 + 轻微点头，全方位展示立体厚度
+      heartGroup.rotation.y += dt * 0.6;
+      heartGroup.rotation.x = -0.16 + 0.06 * Math.sin(uTime * 0.5);
+      heartGroup.scale.setScalar(1);
+      heartUniforms.uBeat.value = heartbeat(uTime); // 心形砰砰跳动
+      // 光环粒子沿轨道流动
+      for (let h = 0; h < HALO; h++) {
+        haloAngle[h] += haloSpeed[h] * dt;
+        if (haloAngle[h] > Math.PI * 2) haloAngle[h] -= Math.PI * 2;
+      }
+      layoutHalo();
+      heartGeo.attributes.position.needsUpdate = true;
+    }
+    else if (state === 'scattering') {
+      heartUniforms.uBeat.value = 0;
+      const dragF = Math.exp(-DRAG * dt);
+      const fadeF = Math.exp(-FADE * dt);
+      for (let k = 0; k < TOTAL; k++) {
+        const i3 = k * 3;
+        posArr[i3]     += velArr[i3] * dt;
+        posArr[i3 + 1] += velArr[i3 + 1] * dt;
+        posArr[i3 + 2] += velArr[i3 + 2] * dt;
+        velArr[i3] *= dragF; velArr[i3 + 1] *= dragF; velArr[i3 + 2] *= dragF;
+        alphaArr[k] *= fadeF;
+      }
+      heartGeo.attributes.position.needsUpdate = true;
+      heartGeo.attributes.aAlpha.needsUpdate = true;
+    }
+
+    // 礼物粒子
+    if (gifts.length) {
+      giftGroup.rotation.y += dt * 0.15;
+      for (const s of gifts) {
+        const d = s.userData;
+        const age = Math.max(0, uTime - d.spawn);
+        const pop = Math.min(1, age / 0.5);
+        const ease = 1 - Math.pow(1 - pop, 3);
+        const breath = 1 + 0.13 * Math.sin(uTime * 2.4 + d.phase);
+        const sc = d.baseScale * ease * breath * (d.hover ? 1.35 : 1);
+        s.scale.set(sc, sc, 1);
+        s.position.y = d.base.y + Math.sin(uTime * 1.4 + d.phase) * 0.9;
+      }
+    }
+
+    camera.position.x += (mouse.x * 5 - camera.position.x) * 0.05;
+    camera.position.y += (1 + mouse.y * 3 - camera.position.y) * 0.05;
+    camera.lookAt(0, 0, 0);
+
+    renderer.render(scene, camera);
+  }
+
+  setState('heart');
+  animate();
+})();
+</script>
+</body>
+</html>
