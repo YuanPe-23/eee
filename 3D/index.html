@@ -20,7 +20,7 @@
   }
 
   #app { position: fixed; inset: 0; }
-  #app canvas { display: block; }
+  #app canvas { display: block; touch-action: none; }
 
   #hud {
     position: fixed;
@@ -269,6 +269,102 @@
     pointer-events: none;
     z-index: 50;
   }
+
+  /* 情书信封：点击「继续」后播放真实开信动画 */
+  #envelope {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 2, 12, 0.6);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #envelope.show { opacity: 1; pointer-events: auto; }
+  #envelope.done { opacity: 0; pointer-events: none; }
+
+  .env {
+    position: relative;
+    width: min(72vw, 320px);
+    height: 210px;
+    perspective: 1100px;
+    transform: scale(0.7) translateY(24px);
+    transition: transform 0.45s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  #envelope.show .env { transform: scale(1) translateY(0); }
+
+  .env-back {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, #ff8fb1, #d63a70);
+    border-radius: 10px;
+    box-shadow: 0 24px 40px rgba(0, 0, 0, 0.5);
+    z-index: 1;
+  }
+  .env-letter {
+    position: absolute;
+    left: 12px; right: 12px; top: 12px; bottom: 12px;
+    background: linear-gradient(180deg, #fffdf6, #ffe3ec);
+    border-radius: 6px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #d6336c;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+  .env-letter .ltr-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+  }
+  .env-letter .seal { font-size: 30px; line-height: 1; }
+  .env-letter .to { margin-top: 6px; font-size: 13px; letter-spacing: 0.12em; }
+  .env-front {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, #ff5f97, #d42a63);
+    clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+    border-radius: 10px;
+    z-index: 3;
+  }
+  .env-flap {
+    position: absolute; inset: 0;
+    background: linear-gradient(165deg, #ff7ba6, #e33e72);
+    clip-path: polygon(0 0, 100% 0, 50% 54%);
+    border-radius: 10px 10px 0 0;
+    z-index: 4;
+    transform-origin: top center;
+  }
+
+  /* 开信动画：盖翻起(转到背面、被信纸盖住) → 信纸向上滑出 → 信封整体下移；文字待信纸离开信封后才浮现 */
+  @keyframes flapOpen {
+    0%   { transform: translateY(0) rotateX(0deg); z-index: 4; }
+    35%  { transform: translateY(0) rotateX(180deg); z-index: 1; }
+    100% { transform: translateY(90px) rotateX(180deg); z-index: 1; }
+  }
+  @keyframes letterUp {
+    0%, 35% { transform: translateY(0); }
+    100%    { transform: translateY(-85%); }
+  }
+  @keyframes envDown {
+    0%, 35% { transform: translateY(0); }
+    100%    { transform: translateY(90px); }
+  }
+  @keyframes ltrTextIn {
+    0%, 88% { opacity: 0; }
+    100%    { opacity: 1; }
+  }
+
+  #envelope.open .env-flap { animation: flapOpen 2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  #envelope.open .env-letter { animation: letterUp 2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  #envelope.open .env-back { animation: envDown 2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  #envelope.open .env-front { animation: envDown 2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  #envelope.open .env-letter .ltr-text { animation: ltrTextIn 2s ease forwards; }
 </style>
 </head>
 <body>
@@ -318,6 +414,20 @@
       <button id="yesBtn" class="btn-yes">愿意</button>
       <button id="noBtn" class="btn-no">不愿意</button>
     </div>
+  </div>
+</div>
+
+<div id="envelope">
+  <div class="env">
+    <div class="env-back"></div>
+    <div class="env-letter">
+      <div class="ltr-text">
+        <div class="seal">💌</div>
+        <div class="to">致最亲爱的你</div>
+      </div>
+    </div>
+    <div class="env-front"></div>
+    <div class="env-flap"></div>
   </div>
 </div>
 
@@ -713,6 +823,7 @@
   const noBtn = document.getElementById('noBtn');
   const tipEl = document.getElementById('tip');
   const tipText = document.getElementById('tipText');
+  const envelopeEl = document.getElementById('envelope');
 
   function setState(s) {
     state = s;
@@ -735,6 +846,9 @@
 
   function triggerScatter() {
     setState('scattering');
+    drag.active = false;
+    drag.velY = 0;
+    drag.tilt = 0;
     for (let k = 0; k < TOTAL; k++) {
       const i3 = k * 3;
       const d = randUnit();
@@ -767,6 +881,9 @@
     heartGroup.rotation.y = 0;
     heartGroup.rotation.x = -0.16;
     heartGroup.scale.setScalar(1);
+    drag.active = false;
+    drag.velY = 0;
+    drag.tilt = 0;
     setState('heart');
   }
 
@@ -783,13 +900,62 @@
     return hits.length ? hits[0].object : null;
   }
 
+  // 拖拽旋转心形：滑动屏幕控制旋转，短按（几乎没移动）仍触发“散开”
+  const drag = {
+    active: false,
+    pointerId: null,
+    lastX: 0, lastY: 0, lastT: 0,
+    moved: 0,
+    velY: 0,      // 绕 y 轴的惯性角速度（左右滑动）
+    tilt: 0       // 用户上下滑动累积的绕 x 轴偏移
+  };
+  const DRAG_THRESHOLD = 8; // px，累计移动小于它视为点击
+
   window.addEventListener('pointerdown', (e) => {
-    if (state === 'heart') { triggerScatter(); return; }
-    if (state === 'gifts') {
-      const s = raycastGift(e.clientX, e.clientY);
-      if (s) openCard(s.userData.index);
+    if (state === 'heart' || state === 'gifts') {
+      drag.active = true;
+      drag.pointerId = e.pointerId;
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      drag.lastT = performance.now();
+      drag.moved = 0;
+      drag.velY = 0;
+      return;
     }
   });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!drag.active || e.pointerId !== drag.pointerId) return;
+    if (state !== 'heart' && state !== 'gifts') return;
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastT);
+    drag.lastT = now;
+    const dx = e.clientX - drag.lastX;
+    const dy = e.clientY - drag.lastY;
+    drag.lastX = e.clientX;
+    drag.lastY = e.clientY;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    // 左右滑动 → 绕 y 轴旋转；上下滑动 → 绕 x 轴（点头）
+    const group = (state === 'heart') ? heartGroup : giftGroup;
+    group.rotation.y += dx * 0.006;
+    drag.tilt = Math.max(-0.7, Math.min(0.7, drag.tilt - dy * 0.004));
+    drag.velY = (dx * 0.006) / (dt / 1000); // 惯性角速度（rad/s）
+  });
+
+  function endDrag(e) {
+    if (!drag.active || e.pointerId !== drag.pointerId) return;
+    drag.active = false;
+    if (drag.moved < DRAG_THRESHOLD) {
+      if (state === 'heart') {
+        triggerScatter(); // 短按 → 散开
+      } else if (state === 'gifts') {
+        const s = raycastGift(e.clientX, e.clientY);
+        if (s) openCard(s.userData.index); // 短按 → 打开照片
+      }
+    }
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 
   function setHover(s) {
     if (s === hoveredSprite) return;
@@ -831,9 +997,21 @@
     cardCaption.style.color = '';
   });
 
-  /* ============ 继续 → 新页面 ============ */
+  /* ============ 继续 → 打开信封 → 情书 ============ */
   continueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-  continueBtn.addEventListener('click', () => { storyEl.classList.add('open'); });
+
+  function playEnvelope() {
+    envelopeEl.classList.remove('done');
+    envelopeEl.classList.add('show');
+    // 遮罩淡入后，翻开信封盖
+    setTimeout(() => envelopeEl.classList.add('open'), 400);
+    // 信件滑出、稍作停留后，展开情书内容
+    setTimeout(() => {
+      storyEl.classList.add('open');
+      envelopeEl.classList.add('done');
+    }, 2600);
+  }
+  continueBtn.addEventListener('click', playEnvelope);
 
   /* 小提示窗口 */
   let tipTimer = null;
@@ -1043,9 +1221,12 @@
     starUniforms.uTime.value = uTime;
 
     if (state === 'heart') {
-      // 360° 持续旋转 + 轻微点头，全方位展示立体厚度
-      heartGroup.rotation.y += dt * 0.6;
-      heartGroup.rotation.x = -0.16 + 0.06 * Math.sin(uTime * 0.5);
+      // 空闲时缓慢自动旋转 + 拖拽惯性衰减；旋转也可用手滑动屏幕控制
+      if (!drag.active) {
+        heartGroup.rotation.y += dt * 0.15 + drag.velY * dt;
+        drag.velY *= Math.exp(-2.5 * dt);
+      }
+      heartGroup.rotation.x = -0.16 + 0.06 * Math.sin(uTime * 0.5) + drag.tilt;
       heartGroup.scale.setScalar(1);
       heartUniforms.uBeat.value = heartbeat(uTime); // 心形砰砰跳动
       // 光环粒子沿轨道流动
@@ -1074,7 +1255,12 @@
 
     // 礼物粒子
     if (gifts.length) {
-      giftGroup.rotation.y += dt * 0.15;
+      // 空闲时缓慢自动旋转 + 拖拽惯性；滑动屏幕可手动旋转礼物
+      if (!drag.active) {
+        giftGroup.rotation.y += dt * 0.15 + drag.velY * dt;
+        drag.velY *= Math.exp(-2.5 * dt);
+      }
+      giftGroup.rotation.x = drag.tilt;
       for (const s of gifts) {
         const d = s.userData;
         const age = Math.max(0, uTime - d.spawn);
